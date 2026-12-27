@@ -37,3 +37,4 @@ footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-
 svg text{font-family:inherit}
 @media(max-width:760px){.two{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}section{margin:44px 0}.note{padding:18px}}
 @media(max-width:760px){table{min-width:0;font-size:14.5px}th,td{padding-right:12px}}
+@media(min-width:761px){.grid.four{grid-template-columns:repeat(4,1fr)}}
