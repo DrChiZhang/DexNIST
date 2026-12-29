@@ -22,14 +22,14 @@
 
 <section><h2>One policy, 18 parts, and neighbours that can be hit</h2>
 <p class="lead">A binary success reward, a cache of reset states and a sampler that favours states the policy solves about half of the time are enough for <a href="https://alpha-nist.github.io/">a parallel-jaw gripper</a> to assemble the full NIST task board in simulation, given tens of billions of environment steps. We ask what happens to this recipe with a multi-fingered hand and a few thousand environments.</p>
-<p>We also make the scene harder. Every other part of the board is a physical obstacle, the board pose is random, and the pegs, the connectors and two of the three gears are picked from a region around their pickup location. The policy of our first version assembles 12.1 of 18 parts per board in this scene. After 0.25 billion steps of fine-tuning it assembles 16.7.</p>
+<p>We also make the scene harder. Every other part of the board is an obstacle, a fixed cylinder or box that blocks the hand, the board pose is random, and the pegs, the connectors and two of the three gears are picked from a region around their pickup location. The policy of our first version assembles 12.1 of 18 parts per board in this scene. After 0.25 billion steps of fine-tuning it assembles 16.7.</p>
 <div class="scroll"><table><thead><tr><th>32 boards, random board pose, one seed</th><th>Before fine-tuning</th><th>After</th></tr></thead><tbody>
 <tr class="ours"><td>Parts per board (of 18)</td><td>12.09</td><td>16.69</td></tr>
 <tr><td>Boards with all 18 parts</td><td>0</td><td>6</td></tr>
 <tr><td>Boards with at least 17 parts</td><td>1</td><td>19</td></tr>
 <tr><td>Parts on the worst board</td><td>7</td><td>15</td></tr>
 <tr><td>Mean success on 45 held-out reset libraries</td><td>0.753</td><td>0.967</td></tr></tbody></table></div>
-<p>The last row covers 12,313 held-out states and is measured one part at a time.</p></section>
+<p>The boards differ in board pose and pickup poses and share one assembly order, which was drawn at random once. A part that is not installed is removed from the board and does not obstruct later parts, which favours the policy that fails more often. The last row covers 12,313 held-out states and is measured one part at a time.</p></section>
 
 <section id="board"><h2>Frames from an earlier recorded run</h2>
 <p>The frames show a complete board from a different run than the video. They are numbered by position in the assembly order. The other parts, drawn in orange, are physical obstacles. They stand in their pickup regions first and in their receptacles once installed.</p>
@@ -43,8 +43,8 @@
 <tr><td>4 mm round peg, pickup</td><td>654</td><td>19</td></tr>
 <tr><td>D-sub connector, pickup</td><td>1,266</td><td>19</td></tr>
 <tr><td>12 mm round peg, pickup</td><td>851</td><td>23</td></tr>
-<tr><td>4 mm square peg, in hand</td><td>2,516</td><td>28</td></tr>
-<tr><td>Medium gear, in hand</td><td>7,986</td><td>37</td></tr></tbody></table></div>
+<tr><td>4 mm square peg, insertion</td><td>2,516</td><td>28</td></tr>
+<tr><td>Medium gear, insertion</td><td>7,986</td><td>37</td></tr></tbody></table></div>
 <p>The training log hides the problem, since it averages over the states that are drawn. For pickup of the 4&nbsp;mm square peg it reported a success rate of 0.69, while held-out evaluation gave 0.16.</p></section>
 
 <section><h2>A uniform share of resets keeps every state measured</h2>
@@ -65,23 +65,23 @@
 <p>The uniform log is not exact either. It is 0.12 too low for pickup of the 4&nbsp;mm square peg and 0.19 too high for the 12&nbsp;mm one, mainly because training samples noisy actions and the evaluation does not.</p></section>
 
 <section id="results"><h2>Which parts are solved</h2>
-<p>Ten of the 18 parts are installed on all 32 boards. The largest gains are on the pegs: the 4&nbsp;mm round peg rises from 0.19 to 1.00, the 12&nbsp;mm round peg from 0.25 to 0.97 and the 4&nbsp;mm square peg from 0.09 to 0.62. Four parts stay below 0.90. The 4&nbsp;mm square peg (0.62) and the large gear (0.88) are mostly dropped, while the 12&nbsp;mm and 16&nbsp;mm nuts (0.81 and 0.66) mostly fail during tightening. The hand or the held part touches a waiting part in 5 of 576 installations and an installed part in 10.</p>
+<p>Ten of the 18 parts are installed on all 32 boards. The largest gains are on the pegs: the 4&nbsp;mm round peg rises from 0.19 to 1.00, the 12&nbsp;mm round peg from 0.25 to 0.97 and the 4&nbsp;mm square peg from 0.09 to 0.62. Four parts stay below 0.90. The 4&nbsp;mm square peg (0.62) and the large gear (0.88) are mostly dropped, while the 12&nbsp;mm and 16&nbsp;mm nuts (0.81 and 0.66) mostly fail during tightening. The hand or the held part touches a waiting part in 5 of 576 installations and an installed part in 10. Since all boards share one order, the result of a single part also depends on its place in that order.</p>
 <figure><div class="scroll"><img src="static/images/board_parts.svg" alt="Success on the board for each of the 18 parts, before and after fine-tuning" width="410" height="135" style="min-width:600px"></div><figcaption>Success per part on 32 boards with random pose, before (orange) and after fine-tuning (blue). R: round pegs, P: square pegs, G: gears (s, m, l), N: nuts; digits give the size in millimetres.</figcaption></figure>
 </section>
 
 <section><h2>What the fingers add</h2>
-<p>The policy above uses the hand as a gripper: it opens and closes the fingers between two poses. In a separate study the policy also commands the finger joints. This matters when the wrist cannot turn freely. With the net wrist rotation limited to ±15°, we test nuts that need several turns.</p>
-<div class="scroll"><table><thead><tr><th>Held-out success, multi-turn tightening</th><th>12 mm nut</th><th>16 mm nut</th></tr></thead><tbody>
-<tr><td>Grip only</td><td>0.42</td><td>0.34</td></tr>
-<tr><td>Finger actions, set to zero at test time</td><td>0.26</td><td>0.23</td></tr>
-<tr class="ours"><td>Finger actions</td><td>0.98</td><td>1.00</td></tr></tbody></table></div>
-<p>With a free wrist the policy hardly uses its fingers. They did not make tightening faster, did not help to pick up parts lying on their side, and did not hold small parts more firmly.</p></section>
+<p>The policy above uses the hand as a gripper: it opens and closes the fingers between two poses. In a separate study on tightening the two large nuts, the policy also commands thumb and index finger joints. With a free wrist it hardly uses them. We then limited the net wrist rotation to ±15° and trained two policies in the same way, one with finger actions and one that only grips.</p>
+<div class="scroll"><table><thead><tr><th>Success, 12 mm / 16 mm nut</th><th>All states</th><th>≥ 1 turn left</th><th>≥ 1 turn, slow hand</th></tr></thead><tbody>
+<tr><td>Grip only</td><td>0.72&nbsp;/&nbsp;0.66</td><td>0.41&nbsp;/&nbsp;0.34</td><td>0.05&nbsp;/&nbsp;0.01</td></tr>
+<tr><td>Finger actions, set to zero at test time</td><td>0.57&nbsp;/&nbsp;0.56</td><td>0.26&nbsp;/&nbsp;0.22</td><td>0.03&nbsp;/&nbsp;0.01</td></tr>
+<tr class="ours"><td>Finger actions</td><td>0.99&nbsp;/&nbsp;1.00</td><td>0.98&nbsp;/&nbsp;1.00</td><td>0.98&nbsp;/&nbsp;0.98</td></tr></tbody></table></div>
+<p>Success is measured on held-out states with the wrist limit; about a third of them have at least one full turn left. The slow hand takes 0.5&nbsp;s to close or open. The wrist limit is a condition we impose; the board itself does not create it. Fingers did not make tightening faster, did not help to pick up parts lying on their side, and did not hold small parts more firmly.</p></section>
 
 <section class="note"><h2>What the results do not show</h2><ul>
 <li>Transfer to a real robot. Everything here is simulated, and the policy observes point clouds computed from true object poses, without noise or delay.</li>
-<li>Variation between training runs. All results come from one seed. With 32 boards, the success of a single part is uncertain by about ±0.08.</li>
+<li>Variation between training runs. All results come from one seed. With 32 boards, the success of a single part is uncertain by about ±0.08. We have not tested the fine-tuned policy in another assembly order.</li>
 <li>That the uniform share improves the final policy. The control experiment found no difference, and with one seed per arm it could miss a small one.</li>
-<li>Fully autonomous assembly. Moves between parts are scripted, and a script places each delivered nut on its first thread. The medium gear starts in the hand, the 4&nbsp;mm and 8&nbsp;mm nuts start half threaded, and parts start upright.</li></ul></section>
+<li>Fully autonomous assembly. Moves between parts are scripted, and a script places each delivered nut on its first thread. The medium gear starts in the hand, the 4&nbsp;mm and 8&nbsp;mm nuts start half threaded, and parts start upright. Neighbours are fixed shapes, so knocking one over is not simulated.</li></ul></section>
 
 </main>
 <footer>The video plays while it is on screen; click it to pause.</footer>
